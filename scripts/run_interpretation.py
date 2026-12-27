@@ -12,12 +12,16 @@ Runs the existing scripts in the order their inputs depend on each other:
   3. interpret_motifs.py --stage panels      one reading per object
   4. interpret_motifs.py --stage compare     likely pairs of objects side by side:
                                              same object, copies, one workshop
-  5. interpret_motifs.py --stage corpus      the collection essay
-  6. export_interpretation_site.py           the self-contained site.html
+  5. interpret_motifs.py --stage archive     each reading tested against the
+                                             archive's own record of the object
+  6. interpret_motifs.py --stage corpus      the collection essay
+  7. export_interpretation_site.py           the self-contained site.html
 
 Labels come before panels because the panel prompt quotes every motif's
 label; comparisons follow the panels because pairs are picked partly from
-the readings; the essay comes last because it reads all of them.
+the readings; the archive's records are revealed only after the panels are
+read, so they test the readings instead of steering them; the essay comes last
+because it reads all of them.
 
 Usage:
   export ANTHROPIC_API_KEY=...
@@ -42,7 +46,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-STEPS = ["clusters", "labels", "panels", "compare", "corpus", "site"]
+STEPS = ["clusters", "labels", "panels", "compare", "archive", "corpus", "site"]
 
 
 def _script(name: str):
@@ -90,6 +94,11 @@ def plan(args) -> list[tuple[str, str, list[str]]]:
         "compare": ("interpret_motifs",
                     common + emb + ["--stage", "compare", "--max-pairs", str(args.max_pairs)]
                     + panels + resume + dry + model),
+        "archive": ("interpret_motifs",
+                    common + emb + ["--stage", "archive"]
+                    + (["--archive-records", str(args.archive_records)]
+                       if args.archive_records else [])
+                    + panels + resume + dry + model),
         "corpus": ("interpret_motifs",
                    common + emb + ["--stage", "corpus"] + dry + model),
         "site": ("export_interpretation_site", common + emb + panels),
@@ -102,7 +111,8 @@ def plan(args) -> list[tuple[str, str, list[str]]]:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="Run clusters → labels → panels → compare → corpus → site in one go",
+        description="Run clusters → labels → panels → compare → archive → corpus → site"
+                    " in one go",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     p.add_argument("--analysis-dir", type=Path, default=Path("frobenius_artifacts/analysis"))
@@ -116,11 +126,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--model", default=None, help="Override each script's default model")
     p.add_argument("--max-pairs", type=int, default=100,
                    help="Cap on cross-panel comparisons (one API call each)")
+    p.add_argument("--archive-records", type=Path, default=None,
+                   help="Catalogue records JSON for the archive step "
+                        "(default: see interpret_motifs.py)")
     p.add_argument("--only", nargs="+", choices=STEPS, default=None,
                    help="Run just these steps (still in pipeline order)")
     p.add_argument("--skip", nargs="+", choices=STEPS, default=None)
     p.add_argument("--resume", action="store_true",
-                   help="Skip briefs, panel readings and comparisons already on disk")
+                   help="Skip briefs, panel readings, comparisons and archive checks "
+                        "already on disk")
     p.add_argument("--dry-run", action="store_true",
                    help="Print the prompts each step would send; no key needed")
     return p

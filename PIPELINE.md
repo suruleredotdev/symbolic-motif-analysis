@@ -452,6 +452,10 @@ interpretation/clusters.json      ← one brief per motif family, corpus-wide
 interpretation/panels/<panel>.md  ← register-by-register reading, using the briefs
     │
     ▼
+interpretation/comparisons.md     ← likely pairs of objects, side by side
+interpretation/archive_checks.md  ← each reading tested against the catalogue record
+    │
+    ▼
 interpretation/corpus.md          ← the synthesis over everything
 ```
 

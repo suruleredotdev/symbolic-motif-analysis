@@ -178,6 +178,8 @@ panel_art/                  Core package — the 5-phase pipeline
   similarity.py                 Phase 5: Hu moments/embeddings + HDBSCAN
   layout.py                     Phase 6: registers, symmetry, nesting from bboxes
   interpret.py                  Phase 6: cluster briefs → panel readings → synthesis
+  compare.py                    Phase 6: likely pairs of objects, seen side by side
+  archive.py                    Phase 6: finished readings tested against the catalogue
   site_template.py              Phase 7: the exported page — chrome, views, cross-links
   brand.py                      surulere.dev mark and background tiles, inlined
   pipeline.py                   CLI orchestration of Phases 1-5
@@ -189,8 +191,8 @@ scripts/                    Standalone data-prep & pipeline utility scripts
   extract_motif_patches.py       SAM 2 automatic mask generation → patch crops
   embed_motif_patches.py         CLIP (ViT-L/14) + DINOv2 (ViT-L/14) embeddings
   describe_motif_patches.py      Claude-generated structured visual descriptions
-  run_interpretation.py          One command: briefs → labels → panels → compare → corpus → site
-  interpret_motifs.py            Phase 6 driver (cluster/panel/corpus stages)
+  run_interpretation.py          One command: briefs → labels → panels → compare → archive → corpus → site
+  interpret_motifs.py            Phase 6 driver (cluster/panel/compare/archive/corpus stages)
   import_readings.py             Write readings made outside an API run via the pipeline's writers
   label_motifs.py                Label propagation from cluster briefs / per motif
   export_interpretation_site.py  Phase 7: analysis + interpretation → one HTML file
@@ -199,6 +201,7 @@ scripts/                    Standalone data-prep & pipeline utility scripts
 tests/                      pytest suite for the deterministic layers
   test_layout.py                 Register/symmetry/containment geometry
   test_interpret.py              Corpus loading, cluster stats, prompt assembly
+  test_archive.py                Catalogue join, archive check, storage
   test_interpret_cli.py          CLI stages, resume, failure handling
   test_export_site.py            Payload assembly, cross-reference aliases, page shell
   test_pipeline_state.py         Run tracking / staleness checks
