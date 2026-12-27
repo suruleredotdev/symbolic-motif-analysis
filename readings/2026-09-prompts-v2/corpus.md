@@ -33,14 +33,15 @@ The two rival towns shared one picture of kingship, and one board held both the 
 
 The rifles and the roped files are period evidence: in the Kiriji/Ekitiparapọ war (1877–86) Ado-Ekiti fought with the Ekiti–Ijesa confederacy against Ibadan and Modákẹ́kẹ́. The door does not show one battle. It records the kingdom's strength, from king to captives.
 
+The drawing **KBA_19157**, captioned as a door "with scenes from mythology", copies the leader on this door's right leaf: the same frame, posts topped by small figures, boss on the chest and serpent underfoot. The archive cites both to plate 183 of Frobenius 1923. So it is a second record of this door, not a second door.
+
 The leaders' marks, **crossed bands** and a **pointed hood**, recur elsewhere:
 
-- on a door Frobenius called "mythological" (**KBA_19157**);
 - on the armed figure of the Modákẹ́kẹ́ board (**KBA_19155**);
 - on the tray face of **FoA_04-5583**;
 - on the hooded Ẹ̀ṣù face at the head of the 48 cm tray **KBA_17556**, copied separately on **KBA_17553**.
 
-The same mark on war leaders and on Ẹ̀ṣù suggests one sign for a person who stands at a crossing and commands. Frobenius's "mythology" label on KBA_19157 may hide a war chief.
+The same mark on war leaders and on Ẹ̀ṣù suggests one sign for a person who stands at a crossing and commands. Frobenius called this door's figures mythological; the army around them suggests war chiefs. Both readings remain open.
 
 ### The diviner's world: trays, tappers and vessels
 
@@ -76,13 +77,13 @@ The Modákẹ́kẹ́ posts (**FoA_04-5578**) frame figures in endless plait: on
 | Ẹ̀ṣù face (*ojú ọpọ́n*) | head of every tray; KBA_17556, FoA_04-5580, FoA_04-5588 | The messenger who carries offerings; orients the tray. Cf. Hermes, messenger and guardian of crossroads. |
 | Crowned figure with two staffs | EBA-Div_00311_01, 00312_01, KBA_19154, EBA-Div_00303 | The king and the insignia of office; repeated, a line of succession. |
 | Looped ("mudfish") legs | 00311_01, 00312_01, KBA_19153, KBA_19154 | Kingship tied to Olókun's water wealth; the ruler as more than human. |
-| Crossed bands, pointed hood | EBA-Div_00303 #23/#34, KBA_19155, KBA_19157, FoA_04-5583, KBA_17553/17556 | A war leader's or a power-holder's mark; shared with Ẹ̀ṣù's head. |
+| Crossed bands, pointed hood | EBA-Div_00303 #23/#34 (KBA_19157 copies one of them), KBA_19155, FoA_04-5583, KBA_17553/17556 | A war leader's or a power-holder's mark; shared with Ẹ̀ṣù's head. |
 | Rifleman | EBA-Div_00303, EBA-Div_00302, FoA_04-5580 | 19th-century firearms: dates the carving and records the Kiriji-era wars. |
 | Horse and archer | EBA-Div_00303 | Cavalry and rank; in the forest zone horses were costly prestige animals. |
 | Roped captives, kneeling files | EBA-Div_00303 | Submission and the taking of people in war. |
 | Couple, nursing mother | EBA-Div_00302, FoA_04-5580, EBA-Div_00312_00 | Marriage and children, what clients ask Ifá about. |
 | Fowl | EBA-Div_00302, FoA_04-5580, FoA_04-5589 | The sacrifice that settles a reading. |
-| Serpent (coiled, knotted, spiral) | KBA_10298, KBA_10274, KBA_17556, KBA_19157, EBA-Div_00311_00 | Guardian and boundary; renewal. Cf. the ouroboros, although no tail-biting serpent is clearly seen. |
+| Serpent (coiled, knotted, spiral) | KBA_10298, KBA_10274, KBA_17556, EBA-Div_00303 (also in its drawing KBA_19157), EBA-Div_00311_00 | Guardian and boundary; renewal. Cf. the ouroboros, although no tail-biting serpent is clearly seen. |
 | Crocodile, lizard, chameleon | KBA_10300, FoA_04-5586, FoA_04-5583, EBA-Div_00311_02, FoA_04-5578 | Water and earth powers; the chameleon of Ifẹ̀'s creation story. Cf. Sobek. |
 | Tortoise | EBA-Div_00303, FoA_04-5586, KBA_10300 | Ìjàpá the trickster; an offering animal. Cf. the world-bearing turtle. |
 | Monkey | EBA-Div_00303 | Trickster or court entertainer beside the leaders. Cf. Thoth's baboon, the scribe. |
@@ -99,7 +100,9 @@ The Modákẹ́kẹ́ posts (**FoA_04-5578**) frame figures in endless plait: on
 
 The trays are instruments, not chronicles, but they carry the period with them: the rifle on a Modákẹ́kẹ́ divining tray is history as well as symbol. The serpents of renewal are present, but a true ouroboros is not.
 
-**Pattern as number: open.** The best candidates are:
+**Pattern as number: open, with one clear count.** The tray **FoA_04-5584**, which is not among the 37 items read here, carries 16 birds on its rim. The archive describes them as "the 16 sky gods as doves" (FoA 04-5584, KBA 10297, EBA-B 00718). Sixteen is also the number of principal odù, so on this tray a count of figures does seem to carry meaning. Two limits apply: the link to the gods is the archive's claim, not one known to come from the carver, and it concerns counted figures. The 16 plait panels between the birds follow from the spacing, so they are not separate evidence that plait encodes numbers.
+
+Among the items read here, the best candidates are:
 
 - the counted files on the Ado door (four archers; kneeling lines of six and seven; rifle files of six and seven);
 - the twelve rim units of KBA_17555;
@@ -107,7 +110,7 @@ The trays are instruments, not chronicles, but they carry the period with them: 
 - the plait segments of FoA_04-5587;
 - the eight ribbed blocks of FoA_04-5589.
 
-None of them yet matches an Ifá count (16 or 256) or a reign count. They need to be counted on the objects and tested against oral lists.
+None of these yet matches an Ifá count (16 or 256) or a reign count. They need to be counted on the objects and tested against oral lists.
 
 **What kind of record.** The collection mixes four kinds of record:
 
@@ -129,6 +132,6 @@ James C. Scott's point fits: a town at war kept its memory in carving and perfor
 **Data notes**
 
 1. Many detections cover a whole side of a tray or a whole mount sheet rather than one motif, and some key figures (the head of KBA_17556, the foot of KBA_10300) are not detected at all.
-2. 14 of the 37 items are drawings or mount sheets. Three repeat other items (KBA_10299 = FoA_04-5588; KBA_10305 ≈ FoA_04-5583; KBA_17553 copies KBA_17556), so they are not independent evidence.
-3. The counts cited above (6, 7, 12, 8) were read from the images, not measured; check them on the objects.
+2. 14 of the 37 items are drawings or mount sheets. Four repeat other items (KBA_10299 = FoA_04-5588; KBA_10305 ≈ FoA_04-5583; KBA_17553 copies KBA_17556; KBA_19157 copies a figure on EBA-Div_00303), so they are not independent evidence.
+3. The counts cited above (6, 7, 8, 12, 16) were read from the images, not measured; check them on the objects.
 4. Only two motif labels, both on EBA-Div_00302, come from a person. Every other label is generated and provisional.

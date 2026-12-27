@@ -10,7 +10,10 @@ Anything a pipeline run writes stays out of git.
   the `MOTIF_READING_SCHEMA` and `PANEL_SCHEMA` shapes. Every motif reading
   carries its `bbox`, so it still lands on the right motif after boxes are
   edited.
-- `corpus.md`: the collection essay.
+- `corpus.md`: the collection essay. Corrected on 26 Dec 2026 on two points:
+  KBA_19157 is a drawing of the Ado-Ekiti door (EBA-Div_00303), not another
+  door, and the unread tray FoA_04-5584 carries a count of 16. The panel files
+  are unchanged, so KBA_19157's own reading still treats it as a separate door.
 
 These readings match the approved boxes as of 26 Sep 2026, including the
 FoA_04-5947 re-segmentation of 25 Sep and the three FoA_04-5580 boxes added on

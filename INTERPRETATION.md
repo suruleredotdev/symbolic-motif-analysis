@@ -36,7 +36,7 @@ There are two ways to run the join, and **the cheap one is the default**.
 
 | | `--stage direct` (default) | `--stage all` |
 |---|---|---|
-| API calls | **1** | 1 per cluster + 1 per panel + 1 |
+| API calls | **1** | 1 per cluster + 1 per panel + 1 per likely pair + 1 per archive record + 1 |
 | Sees the images | no | yes |
 | Input | the analysis already on disk | same, plus crops and annotated panels |
 | Good for | the whole-collection interpretation | depth on a panel that deserves it |
@@ -75,6 +75,9 @@ was read.
    panel image ───────▶     │
                             ▼
    pair picker ───────▶ ②b comparison     (one call per likely pair of panels)
+                            │
+                            ▼
+   archive records ───▶ ②c archive check  (one call per reading, record revealed)
                             │
                             ▼
                        ③ corpus synthesis (one call, over everything)
@@ -120,14 +123,47 @@ motif-to-motif correspondences, differences, and what the pair adds to the
 story. The prompt asks for "unrelated" when that is what the images show.
 
 On the September 2026 readings the picker put 7 of 8 hand-found links among its
-88 pairs, at ranks 1, 3, 7, 8, 27, 34 and 63. The miss was a single shared motif
-on otherwise different objects (EBA-Div_00303 ↔ KBA_19157), which is a motif
-comparison, not an object one. `--stage compare --dry-run` prints every pair and
+88 pairs, at ranks 1, 3, 7, 8, 27, 34 and 63. The miss was
+EBA-Div_00303 ↔ KBA_19157, first put down to a single shared motif on different
+objects. It is one object: the drawing copies a figure from the door. The archive
+check (below) finds that link from the plate number both are cited to. `--stage compare --dry-run` prints every pair and
 why it was picked before any call is made. `--max-pairs` (default 100) caps the
 cost, and `--pairs-per-panel` (default 2) sets how many nearest neighbours count.
 
+**②c Archive check** — does the reading survive the archive's own record?
+Champollion trusted a sign value once it also read a second cartouche; a reading
+that is never tested against anything outside itself gets no such support. The
+Frobenius catalogue is the nearest thing here to a parallel text: some records
+name what a tray depicts, or cite the plate or negative that shows the same
+object. So the panel pass is **not** given the catalogue text, and this pass
+reveals it afterwards. The model gets the image, the finished reading and the
+records, and returns one verdict per claim (`agrees`, `conflicts`, `adds`,
+`not_checkable`), counting carved elements itself wherever a record gives a
+number, plus what the reading should now say differently. The reading itself is
+left as it was, so the two stay comparable.
+
+Three things to keep in mind:
+
+- **A record is a claim, not a translation.** It is a collector's or cataloguer's
+  wording, so a conflict is a question, not a correction.
+- **The blindness is only as good as the inputs.** Mount sheets show their caption
+  in the image, file names carry place names, and a label by someone who knew the
+  caption passes it on. Agreement on those panels proves less.
+- **A shared plate is a lead.** One plate can show several objects. Links are
+  passed on with their basis, for the images to settle.
+
+The join is deterministic (`panel_art/archive.py`): registration number from the
+panel stem, English and German exports of a record merged, cross-references
+followed one step in both directions, and panels tied when they share a card or a
+plate. It reads `frobenius_all.json` beside the analysis directory when that
+exists, else the curated `panel_art_dataset/frobenius_panel_art.json`, which lacks
+some of the cross-referenced cards; `--archive-records` overrides both. The stage
+also lists panels that have a record but no reading, since a caption can be the
+reason to read one. `--resume` re-checks a panel whose reading has changed since.
+
 **③ Corpus synthesis** — what does the collection say? Receives every brief,
-every panel reading and every comparison that found a relation, no images.
+every panel reading, every comparison that found a relation and every archive
+check that bears on a reading, no images.
 Returns a Markdown essay that groups records of one object and objects from one
 workshop.
 
@@ -228,6 +264,8 @@ analysis/interpretation/
   panels/<stem>.md      the same reading, rendered for reading
   comparisons.json      "<stem_a>|<stem_b>" → cross-panel comparison
   comparisons.md        the same, rendered for reading
+  archive_checks.json   panel stem → reading checked against the archive's record
+  archive_checks.md     the same, rendered for reading
   corpus.md             the synthesis essay
 ```
 
@@ -243,7 +281,7 @@ briefs are checkpointed after each call, so an interrupted run resumes with
 **One command, start to finish.** `scripts/run_interpretation.py` runs every
 step in the order their inputs depend on — cluster briefs, a reading per motif
 (`label_motifs.py --per-motif --refresh-generated`, which leaves labels by a
-person alone), a reading per panel, cross-panel comparisons, the corpus essay,
+person alone), a reading per panel, cross-panel comparisons, archive checks, the corpus essay,
 then the site:
 
 ```bash

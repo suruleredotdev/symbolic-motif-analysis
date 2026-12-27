@@ -847,7 +847,7 @@ as a whole and in a sensible order, may record. No statistics.
 chapters (for example by place, object type or theme: rule, war, divination) \
 and walk through them, citing panel identifiers. Where the comparisons show \
 two records of one object, a copy, or a shared workshop, say so and group \
-them. Show how motifs build into each object's statement and how objects \
+them. Where the archive's own record conflicts with a reading, say so. Show how motifs build into each object's statement and how objects \
 build into the larger account.
 3. **The vocabulary** — a compact Markdown table of the recurring motifs: \
 motif | where it appears | what it may mean (Yoruba context; cross-cultural \
@@ -977,6 +977,7 @@ def build_corpus_prompt(
     panel_readings: dict[str, dict],
     corpus_stats: dict[str, Any],
     comparisons: dict[str, dict] | None = None,
+    archive_checks: dict[str, dict] | None = None,
 ) -> str:
     """Text for the final synthesis pass — no images, purely a join of the passes above."""
     lines: list[str] = []
@@ -1028,6 +1029,20 @@ def build_corpus_prompt(
                          "one piece of evidence, not two; a shared workshop ties objects "
                          "to one place and time.")
             lines.extend(compared)
+
+    if archive_checks:
+        from panel_art.archive import archive_lines
+        checked = archive_lines(archive_checks)
+        if checked:
+            lines.append("")
+            lines.append("═══ READINGS CHECKED AGAINST THE ARCHIVE (record revealed afterwards) ═══")
+            lines.append("The panel readings above were made without these records. Where the "
+                         "two conflict, give both and say which the evidence favours: a record "
+                         "is a collector's or cataloguer's claim, not a translation. Count an "
+                         "agreement as support only for what the claim covers. Panels tied to "
+                         "one another may be records of one object; do not cite them as "
+                         "independent evidence unless the comparisons show they differ.")
+            lines.extend(checked)
 
     # Scale goes last and is labelled as apparatus: an essay that opens with
     # detection counts reads as a report on the pipeline, not on the carvings.
@@ -1372,6 +1387,38 @@ class Interpreter:
                        "generated_at": _now(), "model": self.model})
         return result
 
+    # ── Pass 2c: archive check ────────────────────────────────────────────
+
+    def check_archive(
+        self,
+        corpus: Corpus,
+        stem: str,
+        reading: dict,
+        records: Sequence[Any],
+        links: Sequence[Any] = (),
+        max_tokens: int = 8000,
+        max_dim: int = 1024,
+    ) -> dict:
+        """Reveal the archive's record of a panel and test the finished reading against it."""
+        from panel_art.archive import ARCHIVE_CHECK_SCHEMA, build_archive_prompt
+
+        annotated = annotate_panel(corpus.panel_image(stem), corpus.layout_for(stem))
+        content: list[dict] = [
+            {"type": "text", "text": "The object, with every detection outlined and numbered:"},
+            encode_image(annotated, max_dim=max_dim),
+            {"type": "text", "text": build_archive_prompt(stem, reading, records, links)},
+        ]
+        result = self._json_call(content, max_tokens, ARCHIVE_CHECK_SCHEMA)
+        result.update({
+            "panel_stem": stem,
+            "records": [r.registration for r in records],
+            "links": [{"panel_stem": link.panel_stem, "basis": link.basis} for link in links],
+            "reading_generated_at": reading.get("generated_at"),
+            "generated_at": _now(),
+            "model": self.model,
+        })
+        return result
+
     # ── Single-call alternative to passes 1-3 ─────────────────────────────
 
     def direct_synthesis(
@@ -1397,9 +1444,10 @@ class Interpreter:
         corpus_stats: dict[str, Any],
         max_tokens: int = 32000,
         comparisons: dict[str, dict] | None = None,
+        archive_checks: dict[str, dict] | None = None,
     ) -> str:
         prompt = build_corpus_prompt(cluster_briefs, panel_readings, corpus_stats,
-                                     comparisons)
+                                     comparisons, archive_checks)
         message = self._message([{"type": "text", "text": prompt}], max_tokens)
         if getattr(message, "stop_reason", None) == "refusal":
             raise RuntimeError("Claude declined the corpus synthesis request")
@@ -1468,6 +1516,8 @@ class InterpretationStore:
           panels/<stem>.md       the same reading, rendered for humans
           comparisons.json       "<stem_a>|<stem_b>" → cross-panel comparison
           comparisons.md         the same, rendered for humans
+          archive_checks.json    panel stem → reading checked against the archive
+          archive_checks.md      the same, rendered for humans
           corpus.md              final synthesis essay
     """
 
@@ -1478,6 +1528,7 @@ class InterpretationStore:
         self.layouts_dir = self.out_dir / "layouts"
         self.corpus_path = self.out_dir / "corpus.md"
         self.comparisons_path = self.out_dir / "comparisons.json"
+        self.archive_checks_path = self.out_dir / "archive_checks.json"
 
     def ensure_dirs(self) -> None:
         self.panels_dir.mkdir(parents=True, exist_ok=True)
@@ -1538,6 +1589,24 @@ class InterpretationStore:
         (self.out_dir / "comparisons.md").write_text(
             render_comparisons_markdown(comparisons), encoding="utf-8")
         return self.comparisons_path
+
+    # ── Archive checks ────────────────────────────────────────────────────
+
+    def load_archive_checks(self) -> dict[str, dict]:
+        if not self.archive_checks_path.exists():
+            return {}
+        return json.loads(self.archive_checks_path.read_text(encoding="utf-8"))
+
+    def save_archive_checks(self, checks: dict[str, dict]) -> Path:
+        from panel_art.archive import render_archive_markdown
+
+        self.ensure_dirs()
+        ordered = {k: checks[k] for k in sorted(checks)}
+        self.archive_checks_path.write_text(
+            json.dumps(ordered, indent=2, ensure_ascii=False), encoding="utf-8")
+        (self.out_dir / "archive_checks.md").write_text(
+            render_archive_markdown(checks), encoding="utf-8")
+        return self.archive_checks_path
 
     # ── Corpus ────────────────────────────────────────────────────────────
 

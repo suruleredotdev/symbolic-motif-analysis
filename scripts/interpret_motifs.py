@@ -28,6 +28,10 @@ Usage:
   python3 scripts/interpret_motifs.py --analysis-dir ... --stage compare --dry-run
   python3 scripts/interpret_motifs.py --analysis-dir ... --stage compare --resume
 
+  # Test finished panel readings against the archive's own records
+  python3 scripts/interpret_motifs.py --analysis-dir ... --stage archive --dry-run
+  python3 scripts/interpret_motifs.py --analysis-dir ... --stage archive --resume
+
   # Just the cluster briefs, or just one panel
   python3 scripts/interpret_motifs.py --analysis-dir ... --stage clusters
   python3 scripts/interpret_motifs.py --analysis-dir ... --stage panels \\
@@ -37,8 +41,10 @@ Stages depend on one another: `panels` reads `clusters.json` if it exists (and
 warns if it does not, since the readings are much thinner without it);
 `compare` picks likely pairs of panels (shared families, embeddings, labels
 and panel readings) and shows the model both at once, to catch a drawing and a
-photograph of one object, copies, and shared workshops; `corpus` reads all of
-them. `--stage all` runs clusters → panels → compare → corpus.
+photograph of one object, copies, and shared workshops; `archive` reveals the
+catalogue's record of each panel, which the panel pass never sees, and tests the
+reading against it; `corpus` reads all of them. `--stage all` runs
+clusters → panels → compare → archive → corpus.
 
 Environment:
   ANTHROPIC_API_KEY  — required unless --dry-run
@@ -75,13 +81,20 @@ from panel_art.interpret import (  # noqa: E402
     stale_briefs,
     render_clusters_markdown,
 )
+from panel_art.archive import (  # noqa: E402
+    ArchiveIndex,
+    build_archive_prompt,
+    find_records_file,
+    is_current,
+    verdict_counts,
+)
 from panel_art.compare import build_comparison_prompt, select_pairs  # noqa: E402
 from panel_art.layout import render_layout_text  # noqa: E402
 
 
 # ── Stages ───────────────────────────────────────────────────────────────────
 
-ALL_STAGES = ["clusters", "panels", "compare", "corpus"]
+ALL_STAGES = ["clusters", "panels", "compare", "archive", "corpus"]
 
 def run_clusters(
     corpus: Corpus,
@@ -245,6 +258,64 @@ def run_compare(
     return comparisons
 
 
+def run_archive(
+    corpus: Corpus,
+    store: InterpretationStore,
+    interpreter: Interpreter | None,
+    readings: dict[str, dict],
+    index: ArchiveIndex,
+    only: list[str] | None,
+    resume: bool,
+    dry_run: bool,
+    delay: float,
+) -> dict[str, dict]:
+    # Checks for panels outside --panels are kept: this file holds all of them.
+    checks = store.load_archive_checks() if resume or only else {}
+    stems = [s for s in (only or corpus.panel_stems())
+             if any(r.says_something for r in index.for_panel(s))]
+    readable = [s for s in stems if s in readings]
+    todo = [s for s in readable if not (resume and is_current(checks.get(s), readings[s]))]
+
+    print(f"\n{'═' * 68}")
+    print(f"Stage 2c — archive checks: {len(todo)} readings to test against the catalogue "
+          f"({len(readable) - len(todo)} already on disk)")
+
+    # A panel nobody has read can still have a caption worth reading it for.
+    unread = [s for s in stems if s not in readings]
+    if unread:
+        print(f"  {len(unread)} panel(s) have an archive record but no reading to test:")
+        for stem in unread:
+            print(f"    {stem}: {index.for_panel(stem)[0].headline or '(see linked records)'}")
+
+    for n, stem in enumerate(todo, start=1):
+        records = index.for_panel(stem)
+        links = index.panel_links(stem, corpus.panel_stems())
+        print(f"\n  [{n}/{len(todo)}] {stem} — {len(records)} record(s)")
+        for link in links:
+            print(f"    tied to {link.panel_stem}: {link.basis}")
+
+        if dry_run:
+            print(_boxed(build_archive_prompt(stem, readings[stem], records, links)))
+            continue
+
+        assert interpreter is not None
+        started = time.monotonic()
+        try:
+            check = interpreter.check_archive(corpus, stem, readings[stem], records, links)
+        except Exception as exc:
+            print(f"    FAILED after {time.monotonic() - started:.0f}s: {exc}")
+            continue
+
+        checks[stem] = check
+        store.save_archive_checks(checks)              # checkpoint after each call
+        tally = ", ".join(f"{c} {v}" for v, c in verdict_counts(check).items() if c)
+        print(f"    → {tally or 'nothing to check'} ({time.monotonic() - started:.0f}s)")
+        if delay and n < len(todo):
+            time.sleep(delay)
+
+    return checks
+
+
 def run_corpus(
     corpus: Corpus,
     store: InterpretationStore,
@@ -253,24 +324,28 @@ def run_corpus(
     readings: dict[str, dict],
     dry_run: bool,
     comparisons: dict[str, dict] | None = None,
+    archive_checks: dict[str, dict] | None = None,
 ) -> str | None:
     scale = corpus_scale(corpus)
 
     print(f"\n{'═' * 68}")
     print(f"Stage 3 — corpus synthesis: {len(briefs)} families, "
-          f"{len(readings)} panel readings, {len(comparisons or {})} comparisons")
+          f"{len(readings)} panel readings, {len(comparisons or {})} comparisons, "
+          f"{len(archive_checks or {})} archive checks")
 
     if not briefs and not readings:
         print("  Nothing to synthesise — run the clusters and panels stages first.")
         return None
 
     if dry_run:
-        print(_boxed(build_corpus_prompt(briefs, readings, scale, comparisons)))
+        print(_boxed(build_corpus_prompt(briefs, readings, scale, comparisons,
+                                         archive_checks)))
         return None
 
     assert interpreter is not None
     markdown = interpreter.corpus_synthesis(briefs, readings, scale,
-                                            comparisons=comparisons)
+                                            comparisons=comparisons,
+                                            archive_checks=archive_checks)
     path = store.save_corpus(markdown)
     print(f"\n  Wrote {path} ({len(markdown):,} characters)")
     return markdown
@@ -301,7 +376,8 @@ def run_direct(
     return markdown
 
 
-def _planned_calls(args, stats: dict, corpus: Corpus, store: InterpretationStore) -> int:
+def _planned_calls(args, stats: dict, corpus: Corpus, store: InterpretationStore,
+                   index: ArchiveIndex) -> int:
     """How many API calls this invocation will make, accounting for --resume."""
     if args.stage == "direct":
         return 1
@@ -321,6 +397,18 @@ def _planned_calls(args, stats: dict, corpus: Corpus, store: InterpretationStore
         done = store.load_comparisons() if args.resume else {}
         # Pairs are picked after the panels stage, so this is an upper bound.
         total += max(0, args.max_pairs - len(done))
+    if "archive" in stages:
+        # Readings the panels stage is about to make count too, so this is an
+        # upper bound: it assumes every one of them succeeds.
+        on_disk = store.load_panels()
+        done = store.load_archive_checks() if args.resume else {}
+        for s in args.panels or corpus.panel_stems():
+            if not any(r.says_something for r in index.for_panel(s)):
+                continue
+            if "panels" in stages and corpus.motifs_for_panel(s) and s not in done_panels:
+                total += 1
+            elif s in on_disk and not is_current(done.get(s), on_disk[s]):
+                total += 1
     if "corpus" in stages:
         total += 1
     return total
@@ -351,16 +439,21 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Optional JSON overriding cluster assignments "
                         "(motif key or crop path → cluster id)")
 
+    p.add_argument("--archive-records", type=Path, default=None,
+                   help="Archive stage: catalogue records JSON (default: frobenius_all.json "
+                        "beside the analysis directory if present, else "
+                        "panel_art_dataset/frobenius_panel_art.json)")
+
     p.add_argument("--stage",
                    choices=["direct", *ALL_STAGES, "all"],
                    default="direct",
                    help="direct: ONE call joining everything already on disk (start here). "
-                        "clusters/panels/compare/corpus: the staged flow, which adds a call "
-                        "per cluster, per panel and per likely pair of panels to look at the "
-                        "actual images. all: run them in that order")
+                        "clusters/panels/compare/archive/corpus: the staged flow, which adds "
+                        "a call per cluster, per panel, per likely pair of panels and per "
+                        "archive record to look at the actual images. all: run them in that order")
     p.add_argument("--panels", nargs="*", metavar="STEM", default=None,
-                   help="Limit the panels stage to these panel stems (and the compare "
-                        "stage to pairs that involve them)")
+                   help="Limit the panels and archive stages to these panel stems (and the "
+                        "compare stage to pairs that involve them)")
     p.add_argument("--pairs-per-panel", type=int, default=2,
                    help="Compare stage: a pair qualifies when each panel is among the other's N nearest on some signal")
     p.add_argument("--max-pairs", type=int, default=100,
@@ -452,6 +545,15 @@ def main(argv: list[str] | None = None) -> int:
         print("    Refresh just those:  --stage clusters --resume  after deleting them,"
               "\n    or re-run --stage clusters without --resume to redo all.")
 
+    index = ArchiveIndex()
+    if args.stage in ("archive", "all"):
+        records_path = args.archive_records or find_records_file(analysis_dir)
+        if not records_path.exists():
+            print(f"ERROR: archive records not found: {records_path}")
+            return 1
+        index = ArchiveIndex.load(records_path)
+        print(f"  {len(index.records)} archive records from {records_path}")
+
     interpreter = None
     if not args.dry_run:
         try:
@@ -465,7 +567,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: {exc}")
             return 1
 
-        planned = _planned_calls(args, stats, corpus, store)
+        planned = _planned_calls(args, stats, corpus, store, index)
         print(f"\nPlanned API calls: {planned} "
               f"(model={args.model}, effort={args.effort})")
         print("  A panel reading at high effort commonly takes 1-3 minutes; the "
@@ -485,6 +587,7 @@ def main(argv: list[str] | None = None) -> int:
     briefs = store.load_clusters()
     readings = store.load_panels()
     comparisons = store.load_comparisons()
+    archive_checks = store.load_archive_checks()
 
     if "clusters" in stages:
         briefs = run_clusters(corpus, stats, store, interpreter,
@@ -496,8 +599,18 @@ def main(argv: list[str] | None = None) -> int:
         comparisons = run_compare(corpus, store, interpreter, readings, args.panels,
                                   args.resume, args.dry_run, args.delay,
                                   args.pairs_per_panel, args.max_pairs, args.min_pair_score)
+    if "archive" in stages:
+        archive_checks = run_archive(corpus, store, interpreter, readings, index,
+                                     args.panels, args.resume, args.dry_run, args.delay)
     if "corpus" in stages:
-        run_corpus(corpus, store, interpreter, briefs, readings, args.dry_run, comparisons)
+        current = {s: c for s, c in archive_checks.items()
+                   if is_current(c, readings.get(s, {}))}
+        if len(current) < len(archive_checks):
+            print(f"\n  NOTE: {len(archive_checks) - len(current)} archive check(s) predate "
+                  "the current readings and are left out — re-run --stage archive --resume.")
+        archive_checks = current
+        run_corpus(corpus, store, interpreter, briefs, readings, args.dry_run, comparisons,
+                   archive_checks)
 
     print(f"\n{'═' * 68}")
     print("Dry run complete — no API calls made." if args.dry_run
